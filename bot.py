@@ -1,0 +1,82 @@
+import asyncio
+import os
+from typing import Optional
+
+import paramiko
+from aiogram import Bot, Dispatcher, F
+from aiogram.types import Message
+from dotenv import load_dotenv
+
+
+def load_config() -> dict:
+    load_dotenv()
+    config = {
+        "token": os.getenv("TOKEN"),
+        "admin_id": os.getenv("ADMIN_ID"),
+        "host": os.getenv("HOST"),
+        "port": os.getenv("PORT", "22"),
+        "username": os.getenv("USERNAME"),
+        "password": os.getenv("PASSWORD"),
+    }
+    missing = [k for k, v in config.items() if not v and k not in {"password"}]
+    if missing:
+        raise RuntimeError(f"Missing required env vars: {', '.join(missing)}")
+    return config
+
+
+def run_off_script(
+    host: str,
+    port: int,
+    username: str,
+    password: Optional[str],
+) -> None:
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    try:
+        client.connect(
+            hostname=host,
+            port=port,
+            username=username,
+            password=password,
+            look_for_keys=False,
+            allow_agent=False,
+            timeout=10,
+        )
+        stdin, stdout, stderr = client.exec_command("/root/ls/restart.sh")
+        exit_status = stdout.channel.recv_exit_status()
+        if exit_status != 0:
+            error_text = stderr.read().decode("utf-8", errors="replace").strip()
+            raise RuntimeError(error_text or f"Script exited with status {exit_status}")
+    finally:
+        client.close()
+
+
+async def main() -> None:
+    config = load_config()
+    bot = Bot(token=config["token"])
+    dp = Dispatcher()
+
+    admin_id = int(config["admin_id"])
+
+    @dp.message(F.text == "/off")
+    async def off_handler(message: Message) -> None:
+        if message.from_user is None or message.from_user.id != admin_id:
+            await message.answer("Доступ запрещен")
+            return
+        try:
+            await asyncio.to_thread(
+                run_off_script,
+                config["host"],
+                int(config["port"]),
+                config["username"],
+                config["password"],
+            )
+            await message.answer("Скрипт выключения запущен")
+        except Exception as exc:
+            await message.answer(str(exc))
+
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
