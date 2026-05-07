@@ -42,7 +42,7 @@ def run_off_script(
             allow_agent=False,
             timeout=10,
         )
-        stdin, stdout, stderr = client.exec_command("/root/ls/restart.sh")
+        stdin, stdout, stderr = client.exec_command("/home/moldova/ls/restart.sh")
         exit_status = stdout.channel.recv_exit_status()
         if exit_status != 0:
             error_text = stderr.read().decode("utf-8", errors="replace").strip()
@@ -57,6 +57,13 @@ async def main() -> None:
     dp = Dispatcher()
 
     admin_id = int(config["admin_id"])
+
+    @dp.message(F.text == "/start")
+    async def start_handler(message: Message) -> None:
+        if message.from_user is None or message.from_user.id != admin_id:
+            await message.answer("Доступ запрещен")
+            return
+        await message.answer("Здравствуй админ")
 
     @dp.message(F.text == "/off")
     async def off_handler(message: Message) -> None:
