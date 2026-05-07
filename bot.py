@@ -3,7 +3,8 @@ import os
 from typing import Optional
 
 import paramiko
-from aiogram import Bot, Dispatcher, F
+from aiogram import Bot, Dispatcher
+from aiogram.filters import Command
 from aiogram.types import Message
 from dotenv import load_dotenv
 
@@ -58,14 +59,14 @@ async def main() -> None:
 
     admin_id = int(config["admin_id"])
 
-    @dp.message(F.text == "/start")
+    @dp.message(Command("start"))
     async def start_handler(message: Message) -> None:
         if message.from_user is None or message.from_user.id != admin_id:
             await message.answer("Доступ запрещен")
             return
         await message.answer("Здравствуй админ")
 
-    @dp.message(F.text == "/off")
+    @dp.message(Command("off"))
     async def off_handler(message: Message) -> None:
         if message.from_user is None or message.from_user.id != admin_id:
             await message.answer("Доступ запрещен")
@@ -82,7 +83,7 @@ async def main() -> None:
         except Exception as exc:
             await message.answer(str(exc))
 
-    @dp.message(F.text == "/stop")
+    @dp.message(Command("stop"))
     async def stop_handler(message: Message) -> None:
         if message.from_user is None or message.from_user.id != admin_id:
             await message.answer("Доступ запрещен")
