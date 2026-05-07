@@ -82,6 +82,23 @@ async def main() -> None:
         except Exception as exc:
             await message.answer(str(exc))
 
+    @dp.message(F.text == "/stop")
+    async def stop_handler(message: Message) -> None:
+        if message.from_user is None or message.from_user.id != admin_id:
+            await message.answer("Доступ запрещен")
+            return
+        try:
+            await asyncio.to_thread(
+                run_off_script,
+                config["host"],
+                int(config["port"]),
+                config["username"],
+                config["password"],
+            )
+            await message.answer("Скрипт остановки запущен")
+        except Exception as exc:
+            await message.answer(str(exc))
+
     await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
