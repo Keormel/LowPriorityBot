@@ -75,6 +75,7 @@ async def main() -> None:
         except Exception as exc:
             await message.answer(str(exc))
 
+    await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
 
